@@ -1,0 +1,42 @@
+{
+  "version": "1.0",
+  "description": "Bảng luật định tuyến theo nội dung (Content-based Routing) cho Chủ đề 12",
+  "rules": [
+    {
+      "rule_id": "R1",
+      "event_type": "registration.created",
+      "condition": {
+        "field": "tuition_fee",
+        "operator": "gt",
+        "value": 0
+      },
+      "destinations": ["finance", "notification"],
+      "description": "Đăng ký học phần có thu học phí: tạo công nợ tại Finance và gửi xác nhận tại Notification."
+    },
+    {
+      "rule_id": "R2",
+      "event_type": "registration.created",
+      "condition": {
+        "field": "tuition_fee",
+        "operator": "eq",
+        "value": 0
+      },
+      "destinations": ["lms", "notification"],
+      "description": "Đăng ký học phần miễn học phí (tuition_fee == 0): mở khóa học trực tiếp trên LMS và gửi thông báo."
+    },
+    {
+      "rule_id": "R3",
+      "event_type": "payment.completed",
+      "condition": null,
+      "destinations": ["lms", "notification"],
+      "description": "Hoàn tất thanh toán học phí: kích hoạt khóa học trên LMS và gửi biên lai qua Notification."
+    },
+    {
+      "rule_id": "R4",
+      "event_type": "registration.cancelled",
+      "condition": null,
+      "destinations": ["finance", "lms", "notification"],
+      "description": "Hủy đăng ký học phần: hủy khoản thu tại Finance, thu hồi quyền LMS và gửi thông báo hủy."
+    }
+  ]
+}

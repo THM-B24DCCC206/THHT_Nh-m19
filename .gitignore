@@ -1,0 +1,23 @@
+# Python virtual environments & caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local environment & runtime SQLite databases
+.env
+*.db
+*.sqlite
+*.sqlite3
+
+# Node.js (phòng trường hợp TV1/TV3 dùng JS/Frontend build)
+node_modules/
+dist/
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
