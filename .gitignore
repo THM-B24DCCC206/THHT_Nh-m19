@@ -21,3 +21,6 @@ dist/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local non-destructive work checkpoints
+.tv3-checkpoints/

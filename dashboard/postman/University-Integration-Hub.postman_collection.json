@@ -1,0 +1,1588 @@
+{
+  "info": {
+    "_postman_id": "e7a2b5c1-8d3e-4f55-9eef-112233445566",
+    "name": "University Integration Hub — Topic 12",
+    "description": "Integration test collection for Middleware (:8000), Finance (:8001), LMS (:8002), Notification (:8003).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 — Preflight",
+      "item": [
+        {
+          "name": "00.1 Middleware Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{middleware_url}}/api/health",
+              "host": [
+                "{{middleware_url}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.test('Middleware status OK & retry config matches contract', () => {",
+                  "  pm.expect(d.service).to.eql('integration-middleware');",
+                  "  pm.expect(d.status).to.eql('OK');",
+                  "  pm.expect(d.config.max_retries).to.eql(3);",
+                  "  pm.expect(d.config.retry_backoff_seconds).to.eql([1, 2]);",
+                  "  pm.expect(d.config.request_timeout_seconds).to.eql(2);",
+                  "  pm.expect(d.summary).to.have.all.keys('total_logs', 'total_dlq', 'pending_dlq', 'replayed_dlq');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "00.2 Routing Rules Contract (R1-R4)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{middleware_url}}/api/routing-rules",
+              "host": [
+                "{{middleware_url}}"
+              ],
+              "path": [
+                "api",
+                "routing-rules"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.test('Contains R1-R4 rules', () => {",
+                  "  const ids = d.rules.map(r => r.rule_id);",
+                  "  pm.expect(ids).to.include.members(['R1', 'R2', 'R3', 'R4']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "00.3a Probe Finance Service Records",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{finance_url}}/api/finance/records",
+              "host": [
+                "{{finance_url}}"
+              ],
+              "path": [
+                "api",
+                "finance",
+                "records"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Finance :8001 reachable (HTTP 200)', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "00.3b Probe LMS Service Records",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{lms_url}}/api/lms/records",
+              "host": [
+                "{{lms_url}}"
+              ],
+              "path": [
+                "api",
+                "lms",
+                "records"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('LMS :8002 reachable (HTTP 200)', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "00.3c Probe Notification Service Records",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{notification_url}}/api/notification/records",
+              "host": [
+                "{{notification_url}}"
+              ],
+              "path": [
+                "api",
+                "notification",
+                "records"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Notification :8003 reachable (HTTP 200)', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "01 — Normal Scenarios",
+      "item": [
+        {
+          "name": "01.1 TC01 — Send registration.created (tuition_fee > 0 -> R1)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{middleware_url}}/api/events",
+              "host": [
+                "{{middleware_url}}"
+              ],
+              "path": [
+                "api",
+                "events"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_id\": \"{{tc01_event_id}}\",\n  \"event_type\": \"registration.created\",\n  \"timestamp\": \"2026-12-02T18:00:00+07:00\",\n  \"payload\": {\n    \"student_id\": \"SV0001\",\n    \"student_name\": \"Nguyễn Văn An\",\n    \"course_code\": \"IT4010\",\n    \"course_name\": \"Nhập môn Tích hợp Hệ thống\",\n    \"credits\": 3,\n    \"tuition_fee\": 1500000\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('tc01_event_id', 'EVT-PM-TC01-' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.test('TC01 matched R1 & DELIVERED to finance + notification', () => {",
+                  "  pm.expect(d.rule_matched).to.eql('R1');",
+                  "  pm.expect(d.overall_status).to.eql('DELIVERED');",
+                  "  pm.expect(d.results).to.have.lengthOf(2);",
+                  "  d.results.forEach(r => { pm.expect(r.status).to.eql('SUCCESS'); pm.expect(r.attempts).to.eql(1); pm.expect(r.http_status).to.eql(200); });",
+                  "  pm.expect(d.results.map(r => r.destination)).to.have.members(['finance', 'notification']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "01.2 TC01 — Verify Audit Logs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{middleware_url}}/api/logs?event_id={{tc01_event_id}}",
+              "host": [
+                "{{middleware_url}}"
+              ],
+              "path": [
+                "api",
+                "logs"
+              ],
+              "query": [
+                {
+                  "key": "event_id",
+                  "value": "{{tc01_event_id}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.test('2 SUCCESS audit logs (attempt=1, is_replay=false)', () => {",
+                  "  pm.expect(d.total).to.eql(2);",
+                  "  d.logs.forEach(l => { pm.expect(l.status).to.eql('SUCCESS'); pm.expect(l.attempt).to.eql(1); pm.expect(l.is_replay).to.eql(false); });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "01.3 TC02 — Send payment.completed (-> R3)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{middleware_url}}/api/events",
+              "host": [
+                "{{middleware_url}}"
+              ],
+              "path": [
+                "api",
+                "events"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_id\": \"{{tc02_event_id}}\",\n  \"event_type\": \"payment.completed\",\n  \"timestamp\": \"2026-12-02T18:05:00+07:00\",\n  \"payload\": {\n    \"student_id\": \"SV0001\",\n    \"course_code\": \"IT4010\",\n    \"amount_paid\": 1500000,\n    \"payment_method\": \"BANK_TRANSFER\",\n    \"receipt_no\": \"PT-PM-001\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('tc02_event_id', 'EVT-PM-TC02-' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.test('TC02 matched R3 & DELIVERED to lms + notification', () => {",
+                  "  pm.expect(d.rule_matched).to.eql('R3');",
+                  "  pm.expect(d.overall_status).to.eql('DELIVERED');",
+                  "  pm.expect(d.results.map(r => r.destination)).to.have.members(['lms', 'notification']);",
+                  "  d.results.forEach(r => { pm.expect(r.status).to.eql('SUCCESS'); pm.expect(r.attempts).to.eql(1); });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "01.4 TC02 — Verify Audit Logs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{middleware_url}}/api/logs?event_id={{tc02_event_id}}",
+              "host": [
+                "{{middleware_url}}"
+              ],
+              "path": [
+                "api",
+                "logs"
+              ],
+              "query": [
+                {
+                  "key": "event_id",
+                  "value": "{{tc02_event_id}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('2 SUCCESS audit logs for TC02', () => {",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d.total).to.eql(2);",
+                  "  d.logs.forEach(l => pm.expect(l.status).to.eql('SUCCESS'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "01.5 TC03 — Send registration.cancelled (-> R4)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{middleware_url}}/api/events",
+              "host": [
+                "{{middleware_url}}"
+              ],
+              "path": [
+                "api",
+                "events"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_id\": \"{{tc03_event_id}}\",\n  \"event_type\": \"registration.cancelled\",\n  \"timestamp\": \"2026-12-02T18:10:00+07:00\",\n  \"payload\": {\n    \"student_id\": \"SV0002\",\n    \"course_code\": \"IT4010\",\n    \"reason\": \"Sinh viên đổi lịch học phần\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('tc03_event_id', 'EVT-PM-TC03-' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.test('TC03 matched R4 & DELIVERED to all 3 services', () => {",
+                  "  pm.expect(d.rule_matched).to.eql('R4');",
+                  "  pm.expect(d.overall_status).to.eql('DELIVERED');",
+                  "  pm.expect(d.results.map(r => r.destination)).to.have.members(['finance', 'lms', 'notification']);",
+                  "  d.results.forEach(r => pm.expect(r.status).to.eql('SUCCESS'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "01.6 TC03 — Verify Audit Logs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{middleware_url}}/api/logs?event_id={{tc03_event_id}}",
+              "host": [
+                "{{middleware_url}}"
+              ],
+              "path": [
+                "api",
+                "logs"
+              ],
+              "query": [
+                {
+                  "key": "event_id",
+                  "value": "{{tc03_event_id}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('3 SUCCESS audit logs for TC03', () => {",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d.total).to.eql(3);",
+                  "  d.logs.forEach(l => pm.expect(l.status).to.eql('SUCCESS'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "01.7 TC07 (Extra) — Send registration.created Free (tuition_fee == 0 -> R2)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{middleware_url}}/api/events",
+              "host": [
+                "{{middleware_url}}"
+              ],
+              "path": [
+                "api",
+                "events"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_id\": \"{{tc07_event_id}}\",\n  \"event_type\": \"registration.created\",\n  \"timestamp\": \"2026-12-02T18:12:00+07:00\",\n  \"payload\": {\n    \"student_id\": \"SV0003\",\n    \"student_name\": \"Trần Thị Bình\",\n    \"course_code\": \"SS1010\",\n    \"course_name\": \"Kỹ năng mềm\",\n    \"credits\": 2,\n    \"tuition_fee\": 0\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('tc07_event_id', 'EVT-PM-TC07-' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.test('TC07 matched R2 & DELIVERED to lms + notification (not finance)', () => {",
+                  "  pm.expect(d.rule_matched).to.eql('R2');",
+                  "  pm.expect(d.overall_status).to.eql('DELIVERED');",
+                  "  pm.expect(d.results.map(r => r.destination)).to.have.members(['lms', 'notification']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "01.8 TC07 — Verify Audit Logs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{middleware_url}}/api/logs?event_id={{tc07_event_id}}",
+              "host": [
+                "{{middleware_url}}"
+              ],
+              "path": [
+                "api",
+                "logs"
+              ],
+              "query": [
+                {
+                  "key": "event_id",
+                  "value": "{{tc07_event_id}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('2 SUCCESS audit logs for TC07 with rule R2', () => {",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d.total).to.eql(2);",
+                  "  d.logs.forEach(l => { pm.expect(l.rule_id).to.eql('R2'); pm.expect(l.status).to.eql('SUCCESS'); });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 — Invalid Messages",
+      "item": [
+        {
+          "name": "02.1 TC04 — Missing Required Fields (R5 -> DLQ)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{middleware_url}}/api/events",
+              "host": [
+                "{{middleware_url}}"
+              ],
+              "path": [
+                "api",
+                "events"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_id\": \"{{tc04_event_id}}\",\n  \"event_type\": \"registration.created\",\n  \"payload\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('tc04_event_id', 'EVT-PM-TC04-' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "const d = pm.response.json();",
+                  "pm.test('Routed to R5 / SENT_TO_DLQ / INVALID_FORMAT with dlq_id', () => {",
+                  "  pm.expect(d.rule_matched).to.eql('R5');",
+                  "  pm.expect(d.overall_status).to.eql('SENT_TO_DLQ');",
+                  "  pm.expect(d.error).to.eql('INVALID_FORMAT');",
+                  "  pm.expect(d.dlq_id).to.be.a('number');",
+                  "  pm.expect(d.results).to.eql([]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02.2a TC04 — Verify Audit Log (attempt=0, INVALID_FORMAT)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{middleware_url}}/api/logs?event_id={{tc04_event_id}}",
+              "host": [
+                "{{middleware_url}}"
+              ],
+              "path": [
+                "api",
+                "logs"
+              ],
+              "query": [
+                {
+                  "key": "event_id",
+                  "value": "{{tc04_event_id}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('1 INVALID_FORMAT audit log with attempt=0', () => {",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d.total).to.eql(1);",
+                  "  pm.expect(d.logs[0].status).to.eql('INVALID_FORMAT');",
+                  "  pm.expect(d.logs[0].attempt).to.eql(0);",
+                  "  pm.expect(d.logs[0].rule_id).to.eql('R5');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02.2b TC04 — Verify DLQ Entry",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{middleware_url}}/api/dlq?event_id={{tc04_event_id}}",
+              "host": [
+                "{{middleware_url}}"
+              ],
+              "path": [
+                "api",
+                "dlq"
+              ],
+              "query": [
+                {
+                  "key": "event_id",
+                  "value": "{{tc04_event_id}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('1 PENDING INVALID_FORMAT DLQ record', () => {",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d.total).to.eql(1);",
+                  "  pm.expect(d.messages[0].reason_type).to.eql('INVALID_FORMAT');",
+                  "  pm.expect(d.messages[0].attempts).to.eql(0);",
+                  "  pm.expect(d.messages[0].status).to.eql('PENDING');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02.3 Unknown event_type -> R5 DLQ",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{middleware_url}}/api/events",
+              "host": [
+                "{{middleware_url}}"
+              ],
+              "path": [
+                "api",
+                "events"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_id\": \"EVT-PM-UNKNOWN-{{$timestamp}}\",\n  \"event_type\": \"unknown.event\",\n  \"timestamp\": \"2026-12-02T18:15:00+07:00\",\n  \"payload\": {\n    \"student_id\": \"SV0004\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400 INVALID_FORMAT -> DLQ', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d.rule_matched).to.eql('R5');",
+                  "  pm.expect(d.error).to.eql('INVALID_FORMAT');",
+                  "  pm.expect(d.dlq_id).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02.4 Malformed JSON Syntax -> R5 DLQ",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{middleware_url}}/api/events",
+              "host": [
+                "{{middleware_url}}"
+              ],
+              "path": [
+                "api",
+                "events"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"event_id\": \"EVT-PM-MALFORMED\", \"broken\": ",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400 INVALID_FORMAT for broken JSON', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d.rule_matched).to.eql('R5');",
+                  "  pm.expect(d.overall_status).to.eql('SENT_TO_DLQ');",
+                  "  pm.expect(d.error).to.eql('INVALID_FORMAT');",
+                  "  pm.expect(d.dlq_id).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02.5 Invalid tuition_fee (< 0) -> R5 DLQ",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{middleware_url}}/api/events",
+              "host": [
+                "{{middleware_url}}"
+              ],
+              "path": [
+                "api",
+                "events"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_id\": \"EVT-PM-BADFEE-{{$timestamp}}\",\n  \"event_type\": \"registration.created\",\n  \"timestamp\": \"2026-12-02T18:16:00+07:00\",\n  \"payload\": {\n    \"student_id\": \"SV0005\",\n    \"course_code\": \"IT4010\",\n    \"tuition_fee\": -100\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400 INVALID_FORMAT for negative tuition_fee', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d.rule_matched).to.eql('R5');",
+                  "  pm.expect(d.error).to.eql('INVALID_FORMAT');",
+                  "  pm.expect(d.dlq_id).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 — Retry (TC05)",
+      "item": [
+        {
+          "name": "03.1 TC05 — Set Finance TRANSIENT_FAIL (fail_times=2)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{finance_url}}/api/finance/fault-mode",
+              "host": [
+                "{{finance_url}}"
+              ],
+              "path": [
+                "api",
+                "finance",
+                "fault-mode"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"TRANSIENT_FAIL\",\n  \"fail_times\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Finance fault mode configured (HTTP 200)', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03.2 TC05 — Send registration.created (Expect Recovery on Attempt 3)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{middleware_url}}/api/events",
+              "host": [
+                "{{middleware_url}}"
+              ],
+              "path": [
+                "api",
+                "events"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_id\": \"{{tc05_event_id}}\",\n  \"event_type\": \"registration.created\",\n  \"timestamp\": \"2026-12-02T18:20:00+07:00\",\n  \"payload\": {\n    \"student_id\": \"SV0001\",\n    \"student_name\": \"Nguyễn Văn An\",\n    \"course_code\": \"IT4010\",\n    \"course_name\": \"Nhập môn Tích hợp Hệ thống\",\n    \"credits\": 3,\n    \"tuition_fee\": 1500000\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('tc05_event_id', 'EVT-PM-TC05-' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 & overall DELIVERED after Finance retry recovery', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d.rule_matched).to.eql('R1');",
+                  "  pm.expect(d.overall_status).to.eql('DELIVERED');",
+                  "  const fin = d.results.find(r => r.destination === 'finance');",
+                  "  const notif = d.results.find(r => r.destination === 'notification');",
+                  "  pm.expect(fin.status).to.eql('SUCCESS');",
+                  "  pm.expect(fin.attempts).to.eql(3);",
+                  "  pm.expect(notif.status).to.eql('SUCCESS');",
+                  "  pm.expect(notif.attempts).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03.3 TC05 — Verify Audit Logs (2x RETRYING + 1x SUCCESS)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{middleware_url}}/api/logs?event_id={{tc05_event_id}}",
+              "host": [
+                "{{middleware_url}}"
+              ],
+              "path": [
+                "api",
+                "logs"
+              ],
+              "query": [
+                {
+                  "key": "event_id",
+                  "value": "{{tc05_event_id}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Finance has 2 RETRYING + 1 SUCCESS; Notification has 1 SUCCESS', () => {",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d.total).to.eql(4);",
+                  "  const fin = d.logs.filter(l => l.destination === 'finance');",
+                  "  pm.expect(fin.filter(l => l.status === 'RETRYING')).to.have.lengthOf(2);",
+                  "  const ok = fin.find(l => l.status === 'SUCCESS');",
+                  "  pm.expect(ok).to.exist;",
+                  "  pm.expect(ok.attempt).to.eql(3);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03.4 TC05 — Verify No DLQ Created",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{middleware_url}}/api/dlq?event_id={{tc05_event_id}}",
+              "host": [
+                "{{middleware_url}}"
+              ],
+              "path": [
+                "api",
+                "dlq"
+              ],
+              "query": [
+                {
+                  "key": "event_id",
+                  "value": "{{tc05_event_id}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('No DLQ entry created for recovered event', () => {",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d.total).to.eql(0);",
+                  "  pm.expect(d.messages).to.have.lengthOf(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03.5 TC05 — Cleanup: Restore Finance NORMAL",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{finance_url}}/api/finance/fault-mode",
+              "host": [
+                "{{finance_url}}"
+              ],
+              "path": [
+                "api",
+                "finance",
+                "fault-mode"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"NORMAL\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Finance restored to NORMAL (HTTP 200)', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 — Persistent Failure & DLQ (TC06)",
+      "item": [
+        {
+          "name": "04.1 TC06 — Set Finance PERSISTENT_FAIL",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{finance_url}}/api/finance/fault-mode",
+              "host": [
+                "{{finance_url}}"
+              ],
+              "path": [
+                "api",
+                "finance",
+                "fault-mode"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"PERSISTENT_FAIL\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Finance PERSISTENT_FAIL enabled (HTTP 200)', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04.2 TC06 — Send registration.created (Expect PARTIAL_DLQ)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{middleware_url}}/api/events",
+              "host": [
+                "{{middleware_url}}"
+              ],
+              "path": [
+                "api",
+                "events"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_id\": \"{{tc06_event_id}}\",\n  \"event_type\": \"registration.created\",\n  \"timestamp\": \"2026-12-02T18:25:00+07:00\",\n  \"payload\": {\n    \"student_id\": \"SV0001\",\n    \"student_name\": \"Nguyễn Văn An\",\n    \"course_code\": \"IT4010\",\n    \"course_name\": \"Nhập môn Tích hợp Hệ thống\",\n    \"credits\": 3,\n    \"tuition_fee\": 1500000\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('tc06_event_id', 'EVT-PM-TC06-' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 PARTIAL_DLQ (Finance FAILED_TO_DLQ x3, Notification SUCCESS)', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d.rule_matched).to.eql('R1');",
+                  "  pm.expect(d.overall_status).to.eql('PARTIAL_DLQ');",
+                  "  const fin = d.results.find(r => r.destination === 'finance');",
+                  "  const notif = d.results.find(r => r.destination === 'notification');",
+                  "  pm.expect(fin.status).to.eql('FAILED_TO_DLQ');",
+                  "  pm.expect(fin.reason_type).to.eql('MAX_RETRY_EXCEEDED');",
+                  "  pm.expect(fin.attempts).to.eql(3);",
+                  "  pm.expect(fin.dlq_id).to.be.a('number');",
+                  "  pm.environment.set('tc06_dlq_id', String(fin.dlq_id));",
+                  "  pm.expect(notif.status).to.eql('SUCCESS');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04.3 TC06 — Verify Audit Logs (2x RETRYING + 1x MAX_RETRY_EXCEEDED)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{middleware_url}}/api/logs?event_id={{tc06_event_id}}",
+              "host": [
+                "{{middleware_url}}"
+              ],
+              "path": [
+                "api",
+                "logs"
+              ],
+              "query": [
+                {
+                  "key": "event_id",
+                  "value": "{{tc06_event_id}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Finance 3 attempts (2 RETRYING + 1 MAX_RETRY_EXCEEDED)', () => {",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d.total).to.eql(4);",
+                  "  const fin = d.logs.filter(l => l.destination === 'finance');",
+                  "  pm.expect(fin.filter(l => l.status === 'RETRYING')).to.have.lengthOf(2);",
+                  "  pm.expect(fin.filter(l => l.status === 'MAX_RETRY_EXCEEDED')).to.have.lengthOf(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04.4 TC06 — Verify DLQ Entry & Capture dlq_id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{middleware_url}}/api/dlq?event_id={{tc06_event_id}}",
+              "host": [
+                "{{middleware_url}}"
+              ],
+              "path": [
+                "api",
+                "dlq"
+              ],
+              "query": [
+                {
+                  "key": "event_id",
+                  "value": "{{tc06_event_id}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('1 PENDING MAX_RETRY_EXCEEDED DLQ entry for finance', () => {",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d.total).to.eql(1);",
+                  "  const m = d.messages[0];",
+                  "  pm.expect(m.destination).to.eql('finance');",
+                  "  pm.expect(m.reason_type).to.eql('MAX_RETRY_EXCEEDED');",
+                  "  pm.expect(m.attempts).to.eql(3);",
+                  "  pm.expect(m.status).to.eql('PENDING');",
+                  "  pm.environment.set('tc06_dlq_id', String(m.dlq_id));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04.5 TC06 — Restore Finance NORMAL Before Replay",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{finance_url}}/api/finance/fault-mode",
+              "host": [
+                "{{finance_url}}"
+              ],
+              "path": [
+                "api",
+                "finance",
+                "fault-mode"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"NORMAL\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Finance restored to NORMAL (HTTP 200)', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04.6 TC06 — Replay DLQ Entry (Only Finance)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{middleware_url}}/api/dlq/{{tc06_dlq_id}}/replay",
+              "host": [
+                "{{middleware_url}}"
+              ],
+              "path": [
+                "api",
+                "dlq",
+                "{{tc06_dlq_id}}",
+                "replay"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 REPLAYED_SUCCESS only to finance', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d.status).to.eql('REPLAYED_SUCCESS');",
+                  "  pm.expect(d.replayed_destinations).to.eql(['finance']);",
+                  "  pm.expect(d.results[0].status).to.eql('SUCCESS');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04.7 TC06 — Verify DLQ Status REPLAYED_SUCCESS",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{middleware_url}}/api/dlq?event_id={{tc06_event_id}}",
+              "host": [
+                "{{middleware_url}}"
+              ],
+              "path": [
+                "api",
+                "dlq"
+              ],
+              "query": [
+                {
+                  "key": "event_id",
+                  "value": "{{tc06_event_id}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('DLQ status updated to REPLAYED_SUCCESS', () => {",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d.total).to.eql(1);",
+                  "  pm.expect(d.messages[0].status).to.eql('REPLAYED_SUCCESS');",
+                  "  pm.expect(d.messages[0].replayed_at).to.not.be.null;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04.8 TC06 — Verify Audit Log is_replay=true",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{middleware_url}}/api/logs?event_id={{tc06_event_id}}",
+              "host": [
+                "{{middleware_url}}"
+              ],
+              "path": [
+                "api",
+                "logs"
+              ],
+              "query": [
+                {
+                  "key": "event_id",
+                  "value": "{{tc06_event_id}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Audit log contains is_replay=true SUCCESS only for finance', () => {",
+                  "  const d = pm.response.json();",
+                  "  const replayLogs = d.logs.filter(l => l.is_replay === true);",
+                  "  pm.expect(replayLogs).to.have.lengthOf(1);",
+                  "  pm.expect(replayLogs[0].destination).to.eql('finance');",
+                  "  pm.expect(replayLogs[0].status).to.eql('SUCCESS');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 — DLQ Correction",
+      "item": [
+        {
+          "name": "05.1 Create INVALID_FORMAT DLQ Entry",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{middleware_url}}/api/events",
+              "host": [
+                "{{middleware_url}}"
+              ],
+              "path": [
+                "api",
+                "events"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_id\": \"{{invalid_fix_event_id}}\",\n  \"event_type\": \"unknown.event\",\n  \"payload\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('invalid_fix_event_id', 'EVT-PM-FIX-' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400 INVALID_FORMAT & captured dlq_id', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d.error).to.eql('INVALID_FORMAT');",
+                  "  pm.expect(d.dlq_id).to.be.a('number');",
+                  "  pm.environment.set('invalid_fix_dlq_id', String(d.dlq_id));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05.2 Replay Corrected JSON Payload",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{middleware_url}}/api/dlq/{{invalid_fix_dlq_id}}/replay",
+              "host": [
+                "{{middleware_url}}"
+              ],
+              "path": [
+                "api",
+                "dlq",
+                "{{invalid_fix_dlq_id}}",
+                "replay"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_id\": \"{{invalid_fix_event_id}}\",\n  \"event_type\": \"registration.created\",\n  \"timestamp\": \"2026-12-02T18:30:00+07:00\",\n  \"payload\": {\n    \"student_id\": \"SV0009\",\n    \"student_name\": \"Lê Văn Cường\",\n    \"course_code\": \"IT4010\",\n    \"course_name\": \"Nhập môn Tích hợp Hệ thống\",\n    \"credits\": 3,\n    \"tuition_fee\": 1500000\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 REPLAYED_SUCCESS to finance + notification', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d.status).to.eql('REPLAYED_SUCCESS');",
+                  "  pm.expect(d.replayed_destinations).to.have.members(['finance', 'notification']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05.3 Verify Corrected DLQ Replay Logs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{middleware_url}}/api/logs?event_id={{invalid_fix_event_id}}",
+              "host": [
+                "{{middleware_url}}"
+              ],
+              "path": [
+                "api",
+                "logs"
+              ],
+              "query": [
+                {
+                  "key": "event_id",
+                  "value": "{{invalid_fix_event_id}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Audit logs contain 1 INVALID_FORMAT + 2 is_replay=true SUCCESS', () => {",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d.total).to.eql(3);",
+                  "  const replays = d.logs.filter(l => l.is_replay === true);",
+                  "  pm.expect(replays).to.have.lengthOf(2);",
+                  "  replays.forEach(l => pm.expect(l.status).to.eql('SUCCESS'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
