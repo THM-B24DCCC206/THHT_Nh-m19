@@ -134,9 +134,11 @@ export function OverviewPage() {
                 ] as const)
             ).map(([title, value, note]) => (
               <Col xs={24} sm={12} xl={6} key={title}>
-                <Card>
+                <Card className="kpi-card">
                   <Statistic title={title} value={value} />
-                  <Typography.Text type="secondary">{note}</Typography.Text>
+                  <Typography.Text type="secondary" className="kpi-description">
+                    {note}
+                  </Typography.Text>
                 </Card>
               </Col>
             ))}
@@ -152,7 +154,7 @@ export function OverviewPage() {
           ) : null}
           <Row gutter={[16, 16]} className="section-gap">
             <Col xs={24} xl={12}>
-              <Card title="Cấu hình Middleware">
+              <Card title="Cấu hình Middleware" className="equal-height-card">
                 {health ? (
                   <Descriptions
                     column={1}
@@ -194,7 +196,7 @@ export function OverviewPage() {
               </Card>
             </Col>
             <Col xs={24} xl={12}>
-              <Card title="Integration topology">
+              <Card title="Integration topology" className="equal-height-card">
                 <div className="topology">
                   <Tag>Producer</Tag>
                   <span>→</span>
