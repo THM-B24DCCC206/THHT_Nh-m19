@@ -1,0 +1,198 @@
+{
+  "version": "1.0",
+  "description": "Bộ dữ liệu sự kiện giả lập mẫu cho 6 kịch bản kiểm thử dùng chung (Mục 3.3 & 3.6) + kịch bản bổ sung R2 miễn học phí.",
+  "scenarios": [
+    {
+      "scenario_id": "1",
+      "name": "Hợp lệ 1 — Đăng ký học phần có thu học phí (Rule R1)",
+      "precondition_fault_modes": {
+        "finance": { "mode": "NORMAL" },
+        "lms": { "mode": "NORMAL" },
+        "notification": { "mode": "NORMAL" }
+      },
+      "expected_http_status": 200,
+      "expected_rule": "R1",
+      "expected_destinations": ["finance", "notification"],
+      "expected_overall_status": "DELIVERED",
+      "event": {
+        "event_id": "EVT-0001",
+        "event_type": "registration.created",
+        "timestamp": "2026-11-28T20:00:00+07:00",
+        "payload": {
+          "student_id": "SV0001",
+          "student_name": "Nguyễn Văn An",
+          "course_code": "IT4010",
+          "course_name": "Nhập môn Tích hợp Hệ thống",
+          "credits": 3,
+          "tuition_fee": 1500000
+        }
+      }
+    },
+    {
+      "scenario_id": "2",
+      "name": "Hợp lệ 2 — Hoàn tất thanh toán học phí (Rule R3)",
+      "precondition_fault_modes": {
+        "finance": { "mode": "NORMAL" },
+        "lms": { "mode": "NORMAL" },
+        "notification": { "mode": "NORMAL" }
+      },
+      "expected_http_status": 200,
+      "expected_rule": "R3",
+      "expected_destinations": ["lms", "notification"],
+      "expected_overall_status": "DELIVERED",
+      "event": {
+        "event_id": "EVT-0002",
+        "event_type": "payment.completed",
+        "timestamp": "2026-11-28T20:05:00+07:00",
+        "payload": {
+          "student_id": "SV0001",
+          "course_code": "IT4010",
+          "amount_paid": 1500000,
+          "payment_method": "BANK_TRANSFER",
+          "receipt_no": "PT-2026-001"
+        }
+      }
+    },
+    {
+      "scenario_id": "3",
+      "name": "Hợp lệ 3 — Hủy đăng ký học phần (Rule R4)",
+      "precondition_fault_modes": {
+        "finance": { "mode": "NORMAL" },
+        "lms": { "mode": "NORMAL" },
+        "notification": { "mode": "NORMAL" }
+      },
+      "expected_http_status": 200,
+      "expected_rule": "R4",
+      "expected_destinations": ["finance", "lms", "notification"],
+      "expected_overall_status": "DELIVERED",
+      "event": {
+        "event_id": "EVT-0003",
+        "event_type": "registration.cancelled",
+        "timestamp": "2026-11-28T20:10:00+07:00",
+        "payload": {
+          "student_id": "SV0002",
+          "course_code": "IT4010",
+          "reason": "Sinh viên đổi lịch học phần"
+        }
+      }
+    },
+    {
+      "scenario_id": "4",
+      "name": "Sai định dạng — Thiếu trường bắt buộc & event_type không hợp lệ (Rule R5 -> DLQ)",
+      "precondition_fault_modes": {
+        "finance": { "mode": "NORMAL" },
+        "lms": { "mode": "NORMAL" },
+        "notification": { "mode": "NORMAL" }
+      },
+      "expected_http_status": 400,
+      "expected_rule": "R5",
+      "expected_destinations": [],
+      "expected_overall_status": "SENT_TO_DLQ",
+      "event": {
+        "event_id": "EVT-0004",
+        "event_type": "unknown.event",
+        "payload": {}
+      },
+      "replay_corrected_event": {
+        "event_id": "EVT-0004",
+        "event_type": "registration.created",
+        "timestamp": "2026-11-28T20:12:00+07:00",
+        "payload": {
+          "student_id": "SV0009",
+          "student_name": "Lê Văn Cường",
+          "course_code": "IT4010",
+          "course_name": "Nhập môn Tích hợp Hệ thống",
+          "credits": 3,
+          "tuition_fee": 1500000
+        }
+      }
+    },
+    {
+      "scenario_id": "5",
+      "name": "Lỗi tạm thời phục hồi — Finance bật TRANSIENT_FAIL (fail_times=2)",
+      "precondition_fault_modes": {
+        "finance": { "mode": "TRANSIENT_FAIL", "fail_times": 2 },
+        "lms": { "mode": "NORMAL" },
+        "notification": { "mode": "NORMAL" }
+      },
+      "expected_http_status": 200,
+      "expected_rule": "R1",
+      "expected_destinations": ["finance", "notification"],
+      "expected_overall_status": "DELIVERED",
+      "expected_finance_attempts": 3,
+      "event": {
+        "event_id": "EVT-0005",
+        "event_type": "registration.created",
+        "timestamp": "2026-11-28T20:15:00+07:00",
+        "payload": {
+          "student_id": "SV0004",
+          "student_name": "Phạm Minh Đức",
+          "course_code": "IT4010",
+          "course_name": "Nhập môn Tích hợp Hệ thống",
+          "credits": 3,
+          "tuition_fee": 1500000
+        }
+      }
+    },
+    {
+      "scenario_id": "6",
+      "name": "Lỗi kéo dài vào DLQ & Replay — Finance bật PERSISTENT_FAIL rồi khôi phục NORMAL",
+      "precondition_fault_modes": {
+        "finance": { "mode": "PERSISTENT_FAIL" },
+        "lms": { "mode": "NORMAL" },
+        "notification": { "mode": "NORMAL" }
+      },
+      "expected_http_status": 200,
+      "expected_rule": "R1",
+      "expected_destinations": ["finance", "notification"],
+      "expected_overall_status": "PARTIAL_DLQ",
+      "expected_dlq_destination": "finance",
+      "expected_dlq_reason": "MAX_RETRY_EXCEEDED",
+      "post_steps": [
+        "1. Gọi POST /api/finance/fault-mode với {\"mode\": \"NORMAL\"} để khôi phục Finance.",
+        "2. Gọi POST /api/dlq/{dlq_id}/replay để gửi lại chỉ riêng đích finance.",
+        "3. Xác minh trạng thái DLQ chuyển sang REPLAYED_SUCCESS và Notification không bị gửi trùng."
+      ],
+      "event": {
+        "event_id": "EVT-0006",
+        "event_type": "registration.created",
+        "timestamp": "2026-11-28T20:20:00+07:00",
+        "payload": {
+          "student_id": "SV0005",
+          "student_name": "Hoàng Lan Anh",
+          "course_code": "IT4010",
+          "course_name": "Nhập môn Tích hợp Hệ thống",
+          "credits": 3,
+          "tuition_fee": 1500000
+        }
+      }
+    },
+    {
+      "scenario_id": "7_bonus_r2",
+      "name": "Bổ sung Rule R2 — Đăng ký học phần miễn học phí (tuition_fee == 0)",
+      "precondition_fault_modes": {
+        "finance": { "mode": "NORMAL" },
+        "lms": { "mode": "NORMAL" },
+        "notification": { "mode": "NORMAL" }
+      },
+      "expected_http_status": 200,
+      "expected_rule": "R2",
+      "expected_destinations": ["lms", "notification"],
+      "expected_overall_status": "DELIVERED",
+      "event": {
+        "event_id": "EVT-0007",
+        "event_type": "registration.created",
+        "timestamp": "2026-11-28T20:25:00+07:00",
+        "payload": {
+          "student_id": "SV0003",
+          "student_name": "Trần Thị Bình",
+          "course_code": "SS1010",
+          "course_name": "Kỹ năng mềm",
+          "credits": 2,
+          "tuition_fee": 0
+        }
+      }
+    }
+  ]
+}
+
