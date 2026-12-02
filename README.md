@@ -344,8 +344,74 @@ Cả 3 dịch vụ (`finance`, `lms`, `notification`) dùng chung một khuôn A
 - [ ] **TV3:** Xác nhận giao diện Dashboard gọi đúng 5 API Middleware + kịch bản test `EVT-0001`..`EVT-0006`.
 
 ### Checklist nghiệm thu trước khi nộp bài
-- [ ] Có bảng luật định tuyến (`routing_rules.json`) rõ ràng cho `registration.created`, `payment.completed`, `registration.cancelled`.
-- [ ] Audit Log ghi đầy đủ `event_id`, đích nhận, số lần thử (`attempt`) và trạng thái xử lý.
+- [x] Có bảng luật định tuyến (`routing_rules.json`) rõ ràng cho `registration.created`, `payment.completed`, `registration.cancelled`.
+- [x] Audit Log ghi đầy đủ `event_id`, đích nhận, số lần thử (`attempt`) và trạng thái xử lý.
 - [ ] Đã kiểm thử và có bằng chứng đủ **6 kịch bản** (3 hợp lệ, 1 sai định dạng vào thẳng DLQ, 1 lỗi tạm thời phục hồi sau retry, 1 lỗi kéo dài vào DLQ) + minh họa **Replay từ DLQ**.
 - [ ] Báo cáo giải thích rõ cách theo dõi, phân loại và xử lý tiếp thông điệp tại DLQ.
-- [ ] Có hướng dẫn cài đặt và chạy lại demo trên máy mới.
+- [x] Có hướng dẫn cài đặt và chạy lại demo trên máy mới.
+
+---
+
+## 6. Hướng dẫn cài đặt & chạy lại toàn hệ thống (Demo)
+
+### 6.1. Yêu cầu môi trường
+- **Python** `>= 3.10` (khuyến nghị `3.12`)
+- **Node.js** `^20.19.0` hoặc `>= 22.12.0` (cho giao diện Dashboard Vite 7)
+- **Postman** (tùy chọn, để chạy bộ test tự động trong `dashboard/postman/`)
+
+### 6.2. Cài đặt lần đầu (Windows PowerShell)
+
+```powershell
+# 1. Tạo môi trường ảo Python dùng chung cho Middleware và 3 dịch vụ đích
+cd middleware
+python -m venv .venv
+.\.venv\Scripts\pip.exe install -r requirements.txt
+cd ..
+
+# 2. Cài đặt thư viện cho Dashboard (React + Vite)
+cd dashboard
+npm install
+cd ..
+```
+
+### 6.3. Khởi chạy toàn bộ hệ thống (mở 3 cửa sổ PowerShell)
+
+**Terminal 1 — 3 Dịch vụ Đích của TV1 (`Finance :8001`, `LMS :8002`, `Notification :8003`):**
+```powershell
+cd services
+..\middleware\.venv\Scripts\python.exe run_all.py
+```
+
+**Terminal 2 — Integration Middleware của TV2 (`:8000`):**
+```powershell
+cd middleware
+.\.venv\Scripts\uvicorn.exe app:app --port 8000 --reload
+```
+
+**Terminal 3 — University Integration Hub Dashboard của TV3 (`:5173`):**
+```powershell
+cd dashboard
+npm run dev
+```
+
+### 6.4. Truy cập & Kiểm thử nhanh
+- **Giao diện Dashboard:** `http://localhost:5173` (vào tab **Test Lab** để chạy trực tiếp 6 kịch bản `TC01`–`TC06`, hoặc tab **Dịch vụ đích** / **Dead-Letter Queue** để bật lỗi & bấm Replay).
+- **Swagger API:**
+  - Middleware: `http://localhost:8000/docs`
+  - Finance: `http://localhost:8001/docs` | LMS: `http://localhost:8002/docs` | Notification: `http://localhost:8003/docs`
+- **Postman Collection:** Import `dashboard/postman/University-Integration-Hub.postman_collection.json` và `dashboard/postman/Local.postman_environment.json`.
+
+### 6.5. Chạy bộ kiểm thử tự động (Unit & Integration Tests)
+```powershell
+# Test lõi Middleware (TV2)
+cd middleware
+.\.venv\Scripts\pytest.exe -v
+
+# Test 3 dịch vụ đích & tích hợp E2E với Middleware (TV1 + TV2)
+cd ..\services
+..\middleware\.venv\Scripts\pytest.exe -v
+
+# Test giao diện Dashboard (TV3)
+cd ..\dashboard
+npm test
+```

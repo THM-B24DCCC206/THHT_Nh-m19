@@ -405,6 +405,12 @@ async def replay_dlq_entry(
             "message": f"Không tìm thấy bản ghi DLQ với dlq_id={dlq_id}.",
         }
 
+    if entry["status"] == "REPLAYED_SUCCESS":
+        return 409, {
+            "error": "ALREADY_REPLAYED",
+            "message": f"Bản ghi DLQ #{dlq_id} đã được replay thành công trước đó (REPLAYED_SUCCESS).",
+        }
+
     candidate = override_event if override_event is not None else entry["raw_message"]
     val = validator.validate_event_dict(candidate)
     if not val.is_valid:
