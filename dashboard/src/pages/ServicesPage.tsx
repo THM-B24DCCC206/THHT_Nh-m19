@@ -22,6 +22,32 @@ import { StatusTag } from "../components/StatusTag";
 import type { FaultMode } from "../types/api";
 
 const services: ServiceName[] = ["finance", "lms", "notification"];
+const validFaultModes = new Set<FaultMode>([
+  "NORMAL",
+  "TRANSIENT_FAIL",
+  "PERSISTENT_FAIL",
+]);
+
+function extractFaultMode(records: unknown): {
+  mode?: FaultMode;
+  failTimes?: number;
+} {
+  if (!records || typeof records !== "object") return {};
+  const fm = (records as Record<string, unknown>).fault_mode;
+  if (!fm || typeof fm !== "object") return {};
+  const record = fm as Record<string, unknown>;
+  const mode =
+    typeof record.mode === "string" &&
+    validFaultModes.has(record.mode as FaultMode)
+      ? (record.mode as FaultMode)
+      : undefined;
+  const failTimes =
+    typeof record.fail_times === "number" && record.fail_times >= 1
+      ? record.fail_times
+      : undefined;
+  return { mode, failTimes };
+}
+
 type ServiceState = {
   online?: boolean;
   loading: boolean;
@@ -50,7 +76,14 @@ export function ServicesPage() {
       patch(service, { loading: true });
       try {
         const records = await destinationApi.records(service, signal);
-        patch(service, { online: true, records, error: undefined });
+        const synced = extractFaultMode(records);
+        patch(service, {
+          online: true,
+          records,
+          error: undefined,
+          ...(synced.mode ? { mode: synced.mode } : {}),
+          ...(synced.failTimes ? { failTimes: synced.failTimes } : {}),
+        });
       } catch (reason) {
         if (toApiError(reason).kind !== "cancelled")
           patch(service, {
@@ -91,7 +124,7 @@ export function ServicesPage() {
     <>
       <PageHeader
         title="Service Control"
-        description="Probe bằng GET /records và cấu hình fault mode thật. Không có endpoint đọc lại mode nên mode chỉ được theo dõi trong phiên UI."
+        description="Probe bằng GET /records, tự động đồng bộ fault mode hiện tại và cấu hình chế độ lỗi trực tiếp cho 3 dịch vụ đích."
         extra={
           <Button
             icon={<ReloadOutlined />}
@@ -139,7 +172,7 @@ export function ServicesPage() {
                   className="full-width section-gap"
                 >
                   <Typography.Text strong>
-                    Fault mode (session-tracked)
+                    Fault mode hiện tại
                   </Typography.Text>
                   <Radio.Group
                     buttonStyle="solid"
