@@ -84,3 +84,9 @@
 - Replay error typing: **FIXED** — success, `REPLAY_FAILED`, `DLQ_NOT_FOUND`, `INVALID_JSON_BODY`, and `INVALID_FORMAT` use a discriminated union and safe narrowing.
 - Replay double-submit: **FIXED** — an immediate ref lock supplements loading/disabled UI guards.
 - Duplicate health polling: **FIXED** — Header and Overview consume one shared `HealthProvider`; polling stops on provider unmount.
+
+---
+
+## TV3-FIX-002 Resolution — 2026-12-02
+
+- `DlqPage.test.tsx` stabilization: **FIXED** — stabilized DLQ replay regression test; all 9/9 Vitest tests, `typecheck`, `lint`, and `vite build` pass.

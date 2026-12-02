@@ -25,6 +25,6 @@
 
 ## Git tracking
 
-- `dashboard/` and `.gitignore` have been committed and pushed to `origin/feature/tv3-dashboard` (initial release commit `92ff886`, followed by `TV3-GIT-002` documentation cleanup).
+- `dashboard/` and `.gitignore` have been committed and pushed to `origin/feature/tv3-dashboard` (initial release commit `92ff886`, `TV3-GIT-002` docs cleanup `0df24c2`, and `TV3-GIT-003` DLQ regression fix).
 - `.gitignore` excludes local `.tv3-checkpoints/`, `node_modules/`, `dist/`, `.env`, databases, virtual environments and caches.
 - Backend source (`middleware/`) is unchanged; ignored `middleware.db` may contain runtime test data.

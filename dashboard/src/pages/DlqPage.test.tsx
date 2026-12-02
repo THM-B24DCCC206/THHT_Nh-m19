@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -20,6 +20,9 @@ function renderPage() {
 }
 
 async function openReplayModal(user: ReturnType<typeof userEvent.setup>) {
+  await waitFor(() => {
+    expect(document.querySelector('.ant-spin-spinning')).not.toBeInTheDocument()
+  })
   await user.click(await screen.findByRole('button', { name: /Chi tiết/i }))
   await user.click(screen.getByRole('button', { name: /^Replay$/i }))
   return screen.getByRole('button', { name: /Replay ngay/i })
