@@ -1,0 +1,24 @@
+{
+  "api": {
+    "TC01": "PASS",
+    "TC02": "PASS",
+    "TC03": "PASS",
+    "TC04": "PASS",
+    "TC05": "PASS",
+    "TC06": "PASS",
+    "TC11": {
+      "status": "PASS",
+      "http": 409,
+      "error": "ALREADY_REPLAYED",
+      "logs_unchanged": true
+    },
+    "TC07": "PASS",
+    "TC08": "PASS",
+    "TC09": "PASS",
+    "TC10": "PASS"
+  },
+  "browser": {
+    "TC12": "FAIL (None)",
+    "TC13": "FAIL (None)"
+  }
+}

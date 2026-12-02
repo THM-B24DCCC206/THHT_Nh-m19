@@ -296,6 +296,12 @@ def test_scenario_6_persistent_error_enters_dlq_and_replay_only_failed_target(mo
         assert updated_dlq["messages"][0]["status"] == "REPLAYED_SUCCESS"
         assert updated_dlq["messages"][0]["replayed_at"] is not None
 
+        # Gọi Replay lần 2 trên bản ghi đã REPLAYED_SUCCESS -> chặn bằng HTTP 409 Conflict
+        dup_replay = client.post(f"/api/dlq/{dlq_item['dlq_id']}/replay")
+        assert dup_replay.status_code == 409
+        assert dup_replay.json()["error"] == "ALREADY_REPLAYED"
+        assert len(calls_during_replay) == 1  # Không gửi lặp lại sang Finance
+
 
 def test_replay_malformed_dlq_with_corrected_payload(monkeypatch):
     def handler(request: httpx.Request) -> httpx.Response:

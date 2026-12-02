@@ -1,0 +1,61 @@
+{
+  "e2e": {
+    "TC01": {
+      "status": "PASS",
+      "http": 200,
+      "rule": "R1",
+      "overall": "DELIVERED"
+    },
+    "TC02": {
+      "status": "PASS",
+      "http": 200,
+      "overall": "DELIVERED"
+    },
+    "TC03": {
+      "status": "PASS",
+      "http": 200,
+      "overall": "DELIVERED"
+    },
+    "TC04": {
+      "status": "PASS",
+      "http": 400,
+      "dlq_id": 1
+    },
+    "TC05": {
+      "status": "PASS",
+      "overall": "DELIVERED",
+      "dlq_count": 0
+    },
+    "TC06": {
+      "status": "PASS",
+      "dlq_id": 2,
+      "replay_status": "REPLAYED_SUCCESS",
+      "replayed_destinations": [
+        "finance"
+      ]
+    },
+    "TC07": {
+      "status": "PASS",
+      "rule": "R2"
+    },
+    "TC08": {
+      "status": "PASS",
+      "finance_records_for_eid1": 1
+    },
+    "TC09": {
+      "status": "PASS",
+      "http": 400
+    },
+    "TC10": {
+      "status": "PASS",
+      "replay_status": "REPLAYED_SUCCESS"
+    }
+  },
+  "browser": {
+    "console_errors": [],
+    "exceptions": [],
+    "services_online": false,
+    "tc05_browser_pass": false,
+    "tc06_browser_pass": false
+  }
+}
