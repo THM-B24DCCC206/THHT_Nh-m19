@@ -13,7 +13,7 @@
   2. Observe top-left Breadcrumb (`Trang chủ / Tổng quan`) and top-right header status pills.
 - **Expected Result:** Hamburger trigger does not cover Breadcrumb text; header `ONLINE` and `Pending DLQ` badge remain visible without clipping.
 - **Actual Result (Before Fix):** AntD `Sider` zero-width trigger overlapped `"Trang chủ"`; `.pending-link` was hidden leaving an orphaned red badge `1`; `.page-heading` squeezed `"Raw / malformed mode"` into 1-word-per-line on `/producer`.
-- **Evidence:** [mobile-390-overview.png](file:///C:/THHT_Nhom19/THHT_Nh-m19/dashboard/evidence/ui-qa/mobile-390-overview.png), [mobile-390-producer.png](file:///C:/THHT_Nhom19/THHT_Nh-m19/dashboard/evidence/ui-qa/mobile-390-producer.png) (re-verified clean after fix).
+- **Evidence:** [mobile-390-overview.png](../evidence/ui-qa/mobile-390-overview.png), [mobile-390-producer.png](../evidence/ui-qa/mobile-390-producer.png) (re-verified clean after fix).
 - **Suspected Component:** `dashboard/src/styles/index.css`
 - **Recommended Fix:** Applied `flex-wrap: wrap` to `.page-heading`, `padding-left: 42px` to `.app-content .ant-breadcrumb` (`max-width: 991px`), and `height: auto; flex-wrap: wrap` to `.app-header` (`max-width: 576px`).
 
@@ -21,7 +21,7 @@
 
 ## BUG-QA-002 — Producer Form Send Button Bypasses Required Field Validation (`course_code` / `tuition_fee`)
 - **Severity:** Medium
-- **Status:** **OPEN** (Functional / Form Validation — left for Codex per Fix Policy)
+- **Status:** **FIXED** (resolved in `TV3-FIX-001`)
 - **Steps to Reproduce:**
   1. Navigate to `/producer`.
   2. Clear `Course code` or `Tuition fee` while keeping `Student ID` filled.
@@ -36,7 +36,7 @@
 
 ## BUG-QA-003 — `DlqPage` Filter UI & `LogsPage` URL Query Params Not Synced After Mount
 - **Severity:** Low
-- **Status:** **OPEN** (Functional / Navigation UX — left for Codex per Fix Policy)
+- **Status:** **FIXED** (resolved in `TV3-FIX-001`)
 - **Steps to Reproduce:**
   1. Navigate to `/dlq`, then click the header `Pending DLQ` link (`/dlq?status=PENDING`).
   2. Or navigate to `/logs?event_id=EVT-0001`.
@@ -50,7 +50,7 @@
 
 ## BUG-QA-004 — Ant Design v6 Deprecated Prop Warnings in Browser Console
 - **Severity:** Low
-- **Status:** **OPEN** (Console Hygiene — left for Codex)
+- **Status:** **FIXED** (resolved in `TV3-FIX-001`)
 - **Steps to Reproduce:**
   1. Open DevTools Console and navigate through `/overview`, `/logs`, `/dlq`, `/test-lab`.
 - **Expected Result:** Zero Ant Design deprecation warnings in console.
@@ -63,7 +63,7 @@
 
 ## BUG-QA-005 — Missing `favicon.ico` Causes 404 Network Error
 - **Severity:** Low
-- **Status:** **OPEN**
+- **Status:** **FIXED** (resolved in `TV3-FIX-001`)
 - **Steps to Reproduce:**
   1. Load `http://localhost:5173/overview` with Network panel open.
 - **Expected Result:** Favicon loads with `200` or inline SVG icon is configured in `index.html`.

@@ -25,10 +25,6 @@
 
 ## Git tracking
 
-- `dashboard/` remains untracked until the user approves staging.
-- `.gitignore` now excludes local `.tv3-checkpoints/` in addition to dependencies, builds, secrets, databases and caches.
-- Backend source is unchanged; ignored `middleware.db` may contain runtime test data.
-
-## Proposed staging scope
-
-Stage `.gitignore` and all non-ignored files under `dashboard/`, including source, tests, lockfile, `.env.example`, docs, Postman assets and approved evidence. Do not stage `node_modules/`, `dist/`, `.env`, `.tv3-checkpoints/`, databases, virtual environments or caches.
+- `dashboard/` and `.gitignore` have been committed and pushed to `origin/feature/tv3-dashboard` (initial release commit `92ff886`, followed by `TV3-GIT-002` documentation cleanup).
+- `.gitignore` excludes local `.tv3-checkpoints/`, `node_modules/`, `dist/`, `.env`, databases, virtual environments and caches.
+- Backend source (`middleware/`) is unchanged; ignored `middleware.db` may contain runtime test data.
