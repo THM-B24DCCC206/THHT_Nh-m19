@@ -39,6 +39,14 @@ function rawText(raw: unknown) {
   return typeof raw === "string" ? raw : JSON.stringify(raw, null, 2);
 }
 
+function reasonLabel(value: string) {
+  return {
+    MAX_RETRY_EXCEEDED: "MAX_RETRY",
+    INVALID_FORMAT: "INVALID",
+    NON_RETRYABLE_ERROR: "NON_RETRYABLE",
+  }[value] ?? value;
+}
+
 export function DlqPage() {
   const [params, setParams] = useSearchParams();
   const [form] = Form.useForm<DlqFilters>();
@@ -219,6 +227,7 @@ export function DlqPage() {
         <Table<DlqMessage>
           size="small"
           loading={loading}
+          tableLayout="fixed"
           rowKey="dlq_id"
           dataSource={messages}
           locale={{
@@ -234,26 +243,38 @@ export function DlqPage() {
             {
               title: "Event ID",
               dataIndex: "event_id",
+              width: 220,
+              ellipsis: true,
               render: (value: string) => (
-                <Typography.Text code>{value}</Typography.Text>
+                <Typography.Text code ellipsis={{ tooltip: value }}>
+                  {value}
+                </Typography.Text>
               ),
             },
-            { title: "Destination", dataIndex: "destination" },
+            { title: "Destination", dataIndex: "destination", width: 130 },
             {
               title: "Reason",
               dataIndex: "reason_type",
-              render: (value: string) => <StatusTag value={value} />,
+              width: 160,
+              ellipsis: true,
+              render: (value: string) => (
+                <Tooltip title={value}>
+                  <span><StatusTag value={reasonLabel(value)} /></span>
+                </Tooltip>
+              ),
             },
-            { title: "Attempts", dataIndex: "attempts" },
+            { title: "Attempts", dataIndex: "attempts", width: 90, align: "center" },
             {
               title: "Status",
               dataIndex: "status",
+              width: 170,
               render: (value: string) => <StatusTag value={value} />,
             },
-            { title: "Created", dataIndex: "created_at" },
+            { title: "Created", dataIndex: "created_at", width: 190 },
             {
               title: "Action",
               fixed: "right",
+              width: 120,
               render: (_, item) => (
                 <Button icon={<EyeOutlined />} onClick={() => open(item)}>
                   Chi tiết

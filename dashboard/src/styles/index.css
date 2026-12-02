@@ -14,6 +14,10 @@ body { margin: 0; min-width: 320px; min-height: 100vh; background: #0b0f17; }
 .page-heading h2, .page-content > h2 { margin: 0 0 4px; }
 .empty-card { margin-top: 16px; }
 .section-gap { margin-top: 16px; }
+.kpi-card, .equal-height-card { height: 100%; }
+.kpi-card .ant-card-body { height: 100%; min-height: 132px; display: flex; flex-direction: column; }
+.kpi-card .ant-statistic { flex: 1; }
+.kpi-description { margin-top: 12px; line-height: 1.4; }
 .full-width { width: 100%; }
 .json-block { max-height: 420px; overflow: auto; margin: 0 !important; padding: 12px; background: var(--bg-code); border: 1px solid #1e293b; border-radius: 8px; }
 .json-block pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.55 Consolas, monospace; }
