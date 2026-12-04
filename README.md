@@ -346,7 +346,7 @@ Cả 3 dịch vụ (`finance`, `lms`, `notification`) dùng chung một khuôn A
 ### Checklist nghiệm thu trước khi nộp bài
 - [x] Có bảng luật định tuyến (`routing_rules.json`) rõ ràng cho `registration.created`, `payment.completed`, `registration.cancelled`.
 - [x] Audit Log ghi đầy đủ `event_id`, đích nhận, số lần thử (`attempt`) và trạng thái xử lý.
-- [ ] Đã kiểm thử và có bằng chứng đủ **6 kịch bản** (3 hợp lệ, 1 sai định dạng vào thẳng DLQ, 1 lỗi tạm thời phục hồi sau retry, 1 lỗi kéo dài vào DLQ) + minh họa **Replay từ DLQ**.
+- [x] Đã kiểm thử và có bằng chứng đủ **6 kịch bản** (3 hợp lệ, 1 sai định dạng vào thẳng DLQ, 1 lỗi tạm thời phục hồi sau retry, 1 lỗi kéo dài vào DLQ) + minh họa **Replay từ DLQ** (xem `integration/evidence/final-demo/`).
 - [ ] Báo cáo giải thích rõ cách theo dõi, phân loại và xử lý tiếp thông điệp tại DLQ.
 - [x] Có hướng dẫn cài đặt và chạy lại demo trên máy mới.
 
@@ -400,6 +400,30 @@ npm run dev
   - Middleware: `http://localhost:8000/docs`
   - Finance: `http://localhost:8001/docs` | LMS: `http://localhost:8002/docs` | Notification: `http://localhost:8003/docs`
 - **Postman Collection:** Import `dashboard/postman/University-Integration-Hub.postman_collection.json` và `dashboard/postman/Local.postman_environment.json`.
+
+### 6.4b. Khởi chạy nhanh với bộ port QA (`15173` và `18000`–`18003`) — Khuyến nghị khi port `8001` bị chiếm
+Nếu máy cục bộ có tiến trình khác chiếm port `8001` (ví dụ Docker/service nền), dùng bộ port QA để tránh xung đột:
+
+```powershell
+# Terminal 1 — Destination Services (18001, 18002, 18003)
+$env:FINANCE_PORT="18001"; $env:LMS_PORT="18002"; $env:NOTIFICATION_PORT="18003"
+.\services\venv\Scripts\python.exe .\services\run_all.py
+
+# Terminal 2 — Middleware (18000)
+$env:FINANCE_SERVICE_URL="http://localhost:18001"
+$env:LMS_SERVICE_URL="http://localhost:18002"
+$env:NOTIFICATION_SERVICE_URL="http://localhost:18003"
+$env:MIDDLEWARE_PORT="18000"
+cd middleware; .\.venv\Scripts\python.exe -m uvicorn app:app --host 0.0.0.0 --port 18000
+
+# Terminal 3 — Dashboard (15173) — Lưu ý dùng đúng cờ --port
+$env:VITE_MIDDLEWARE_URL="http://localhost:18000"
+$env:VITE_FINANCE_URL="http://localhost:18001"
+$env:VITE_LMS_URL="http://localhost:18002"
+$env:VITE_NOTIFICATION_URL="http://localhost:18003"
+cd dashboard; node node_modules\vite\bin\vite.js --port 15173 --strictPort
+```
+> Truy cập `http://localhost:15173` để chạy demo. Chi tiết xem thêm tại `integration/RUN_GUIDE.md` và kết quả nghiệm thu tại `integration/INTEGRATION_REPORT.md`.
 
 ### 6.5. Chạy bộ kiểm thử tự động (Unit & Integration Tests)
 ```powershell

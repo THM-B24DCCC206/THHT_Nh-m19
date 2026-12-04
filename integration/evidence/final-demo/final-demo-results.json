@@ -1,0 +1,103 @@
+{
+  "run_id": "FINAL-DEMO-2026-12-04",
+  "executed_at": "2026-12-04T23:21:00+07:00",
+  "environment": {
+    "dashboard_url": "http://localhost:15173",
+    "middleware_url": "http://localhost:18000",
+    "finance_url": "http://localhost:18001",
+    "lms_url": "http://localhost:18002",
+    "notification_url": "http://localhost:18003",
+    "browser": "Google Chrome (Headless CDP, 1440x900)"
+  },
+  "scenarios": [
+    {
+      "test_id": "TC01",
+      "name": "Đăng ký có học phí (R1)",
+      "event_id": "EVT-TC01-1796401267919-151b7685",
+      "http_status": 200,
+      "expected": "HTTP 200, rule_matched=R1, overall_status=DELIVERED, Finance + Notification SUCCESS at attempt=1",
+      "actual": "HTTP 200, overall_status=DELIVERED, client_duration=733ms, audit_logs=2, dlq=0",
+      "verdict": "PASS",
+      "evidence": "TC01-pass.png"
+    },
+    {
+      "test_id": "TC02",
+      "name": "Thanh toán thành công (R3)",
+      "event_id": "EVT-TC02-1796401270055-9d7c2324",
+      "http_status": 200,
+      "expected": "HTTP 200, rule_matched=R3, overall_status=DELIVERED, LMS + Notification SUCCESS at attempt=1",
+      "actual": "HTTP 200, overall_status=DELIVERED, client_duration=248ms, audit_logs=2, dlq=0",
+      "verdict": "PASS",
+      "evidence": "TC02-pass.png"
+    },
+    {
+      "test_id": "TC03",
+      "name": "Hủy đăng ký (R4)",
+      "event_id": "EVT-TC03-1796401271712-05495b35",
+      "http_status": 200,
+      "expected": "HTTP 200, rule_matched=R4, overall_status=DELIVERED, Finance + LMS + Notification SUCCESS",
+      "actual": "HTTP 200, overall_status=DELIVERED, client_duration=197ms, audit_logs=3, dlq=0",
+      "verdict": "PASS",
+      "evidence": "TC03-pass.png"
+    },
+    {
+      "test_id": "TC04",
+      "name": "Thông điệp sai định dạng (R5)",
+      "event_id": "EVT-TC04-1796401273273-16a91bc9",
+      "http_status": 400,
+      "expected": "HTTP 400, rule_matched=R5, error=INVALID_FORMAT, overall_status=SENT_TO_DLQ, attempt=0, saved to DLQ",
+      "actual": "HTTP 400, overall_status=SENT_TO_DLQ, client_duration=35ms, audit_logs=1, dlq=1",
+      "verdict": "PASS",
+      "evidence": "TC04-pass.png"
+    },
+    {
+      "test_id": "TC05",
+      "name": "Finance lỗi tạm thời (TRANSIENT_FAIL=2)",
+      "event_id": "EVT-TC05-1796401274500-1430e5e2",
+      "http_status": 200,
+      "expected": "HTTP 200, Finance RETRYING x2 (HTTP 503) then SUCCESS at attempt=3, Notification SUCCESS at attempt=1, overall_status=DELIVERED",
+      "actual": "HTTP 200, overall_status=DELIVERED, client_duration=3194ms, audit_logs=4 (2x RETRYING + 1x SUCCESS for finance, 1x SUCCESS for notification), dlq=0",
+      "verdict": "PASS",
+      "evidence": [
+        "TC05-pass.png",
+        "TC05-audit-logs-retry.png"
+      ]
+    },
+    {
+      "test_id": "TC06",
+      "name": "Finance lỗi kéo dài + Replay (PERSISTENT_FAIL)",
+      "event_id": "EVT-TC06-1796401278906-0263116d",
+      "http_status": 200,
+      "expected": "HTTP 200 PARTIAL_DLQ (Finance FAILED_TO_DLQ after 3 attempts), restore Finance NORMAL, Replay only Finance -> HTTP 200 REPLAYED_SUCCESS",
+      "actual": "HTTP 200, overall_status=PARTIAL_DLQ, client_duration=3560ms, audit_logs=5, dlq=1 (dlq_id=16, MAX_RETRY_EXCEEDED -> REPLAYED_SUCCESS, destinations=finance)",
+      "verdict": "PASS",
+      "evidence": [
+        "TC06-pass.png",
+        "TC06-dlq-replayed-success.png"
+      ]
+    },
+    {
+      "test_id": "TC12",
+      "name": "Fault Mode Sync via Probe button & Reload",
+      "event_id": null,
+      "http_status": 200,
+      "expected": "Clicking 'Probe tất cả' (and page reload) syncs Finance fault_mode from backend (TRANSIENT_FAIL, fail_times=4 / fail_times=2) into Service Control UI",
+      "actual": "Service Control UI updated Finance radio to TRANSIENT_FAIL and fail_times=4 on 'Probe tất cả' without page reload, and synced fail_times=2 on reload",
+      "verdict": "PASS",
+      "evidence": [
+        "TC12-probe-fault-mode-sync.png",
+        "TC12-fault-mode-sync-transient.png"
+      ]
+    },
+    {
+      "test_id": "TC13",
+      "name": "Restore & Refresh Service Control Fault Mode NORMAL",
+      "event_id": null,
+      "http_status": 200,
+      "expected": "Restoring Finance to NORMAL and refreshing Service Control displays all 3 services ONLINE and NORMAL",
+      "actual": "All 3 services (FINANCE, LMS, NOTIFICATION) displayed ONLINE and NORMAL after refresh",
+      "verdict": "PASS",
+      "evidence": "TC13-fault-mode-sync-normal.png"
+    }
+  ]
+}
